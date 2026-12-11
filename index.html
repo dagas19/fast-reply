@@ -133,6 +133,28 @@ img,video,svg{display:block}
 .visual figcaption,.caption{margin-top:24px;font-size:13px;font-weight:500;color:var(--muted)}
 .visual figcaption{width:336px;text-align:center}
 .alt{margin-top:20px;font-size:15px;color:var(--muted)}
+.getvid{width:min(440px,calc(100% - 32px));padding:0;border:0;border-radius:var(--r-panel);box-shadow:var(--shadow-lg);color:var(--text)}
+.getvid::backdrop{background:rgba(11,27,51,.5)}
+.gv-in{position:relative;padding:32px}
+.getvid h2{margin:0 0 8px;padding-right:40px;font-size:22px;line-height:1.25;letter-spacing:-.01em;color:var(--ink)}
+.getvid p{margin:0 0 24px;font-size:16px}
+.gv-opts{display:grid;gap:10px}
+.gv-opts .btn{width:100%}
+.gv-addr{margin-top:24px;padding-top:20px;border-top:1px solid var(--line)}
+.gv-addr span{display:block;margin-bottom:8px;font-size:14px;color:var(--muted)}
+.gv-row{display:flex;align-items:center;gap:8px;padding:6px 6px 6px 14px;border:1px solid var(--line-strong);border-radius:var(--r-btn);background:var(--soft)}
+.gv-row code{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;font:500 15px/1.4 var(--font);color:var(--ink)}
+.gv-copy{height:36px;padding:0 14px;border:1px solid var(--line-strong);border-radius:8px;background:#fff;font:600 14px var(--font);color:var(--ink);cursor:pointer}
+.gv-x{position:absolute;top:18px;right:18px;display:grid;place-items:center;width:36px;height:36px;border:0;border-radius:50%;background:transparent;color:var(--muted);cursor:pointer}
+.gv-x:hover{background:var(--soft-2);color:var(--ink)}
+.gv-x .i{transform:rotate(45deg)}
+.nowrap{white-space:nowrap}
+@media (max-width:480px){
+  .gv-in{padding:28px 20px 20px}
+  .gv-row{flex-direction:column;align-items:stretch;padding:12px}
+  .gv-row code{text-align:center}
+  .gv-copy{height:40px}
+}
 .alt+.trust{margin-top:12px}
 .byline{display:flex;align-items:center;gap:12px;max-width:520px;margin-top:32px;padding-top:24px;border-top:1px solid var(--line);font-size:15px;font-weight:600;color:var(--ink)}
 .byline img{flex:none;width:40px;height:40px;border-radius:999px;object-fit:cover;box-shadow:0 0 0 2px #fff,0 0 0 3px var(--line)}
@@ -760,6 +782,22 @@ details p{max-width:620px;padding:0 56px 24px 0;font-size:16.5px;line-height:1.6
     </ul>
   </div>
 </footer>
+<dialog class="getvid" id="getvid" aria-labelledby="getvid-title">
+  <div class="gv-in">
+    <form method="dialog"><button class="gv-x" aria-label="Close"><svg class="i" aria-hidden="true"><use href="#i-plus"/></svg></button></form>
+    <h2 id="getvid-title">Get your free <span class="nowrap">1-minute</span> video</h2>
+    <p>Email me your website. I'll send you a <span class="nowrap">1-minute</span> video of Fast Reply answering an enquiry with your business details.</p>
+    <div class="gv-opts">
+      <a class="btn btn-primary" data-gmail href="#" target="_blank" rel="noopener">Open in Gmail</a>
+      <a class="btn btn-secondary" data-outlook href="#" target="_blank" rel="noopener">Open in Outlook</a>
+      <a class="btn btn-secondary" data-app href="#">Use my email app</a>
+    </div>
+    <div class="gv-addr">
+      <span>Or copy my address</span>
+      <div class="gv-row"><code data-addr></code><button type="button" class="gv-copy">Copy</button></div>
+    </div>
+  </div>
+</dialog>
 <script>
 (function () {
   var video = document.getElementById("demo-video");
@@ -770,6 +808,33 @@ details p{max-width:620px;padding:0 56px 24px 0;font-size:16.5px;line-height:1.6
     play.hidden = true;
     video.controls = true;
     video.play();
+  });
+})();
+(function () {
+  var dlg = document.getElementById("getvid");
+  var ctas = document.querySelectorAll('main a[href^="mailto:"][href*="subject="], header a[href^="mailto:"][href*="subject="]');
+  if (!dlg || typeof dlg.showModal !== "function" || !ctas.length) return;
+  var mailto = ctas[0].getAttribute("href");
+  var parts = mailto.slice(7).split("?");
+  var to = parts[0], q = new URLSearchParams(parts[1]);
+  var enc = encodeURIComponent, su = enc(q.get("subject") || ""), body = enc(q.get("body") || "");
+  dlg.querySelector("[data-gmail]").href = "https://mail.google.com/mail/?view=cm&fs=1&to=" + enc(to) + "&su=" + su + "&body=" + body;
+  dlg.querySelector("[data-outlook]").href = "https://outlook.office.com/mail/deeplink/compose?to=" + enc(to) + "&subject=" + su + "&body=" + body;
+  dlg.querySelector("[data-app]").href = mailto;
+  dlg.querySelector("[data-addr]").textContent = to;
+  ctas.forEach(function (a) {
+    a.addEventListener("click", function (e) { e.preventDefault(); dlg.showModal(); });
+  });
+  dlg.addEventListener("click", function (e) { if (e.target === dlg) dlg.close(); });
+  dlg.querySelectorAll(".gv-opts a").forEach(function (a) {
+    a.addEventListener("click", function () { setTimeout(function () { dlg.close(); }, 300); });
+  });
+  var copy = dlg.querySelector(".gv-copy");
+  copy.addEventListener("click", function () {
+    var show = function (t) { copy.textContent = t; setTimeout(function () { copy.textContent = "Copy"; }, 2000); };
+    var done = function () { show("Copied"); };
+    var pick = function () { var r = document.createRange(); r.selectNodeContents(dlg.querySelector("[data-addr]")); var s = getSelection(); s.removeAllRanges(); s.addRange(r); show("Selected"); };
+    if (navigator.clipboard) navigator.clipboard.writeText(to).then(done, pick); else pick();
   });
 })();
 </script>
